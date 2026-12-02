@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="家計ペース">
+<meta name="theme-color" content="#fafafa">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>家計ペース</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--fg:#151515;--muted:#80807c;--line:#e4e4e0;--track:#ececE8;--bar:#151515;--over:#b3261e;--r:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--card:#1b1b1b;--fg:#ededea;--muted:#8d8d88;--line:#2b2b2b;--track:#2a2a2a;--bar:#ededea;--over:#e5675f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.02em}
+.mnav{display:flex;align-items:center;gap:6px}
+.mnav button{border:0;background:none;color:var(--fg);font-size:20px;padding:2px 10px}
+main{padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 12px}
+.card h2{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 10px;letter-spacing:.06em}
+.big{font-size:40px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}.small{font-size:12px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--fg);border-radius:99px;padding:1px 9px;margin-left:8px;vertical-align:middle}
+.tag.over{border-color:var(--over);color:var(--over)}.tag.ok{border-color:var(--line);color:var(--muted)}
+.bar{position:relative;height:6px;background:var(--track);border-radius:3px;margin:8px 0 4px}
+.bar>i{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:3px}
+.bar>i.over{background:var(--over)}
+.bar>b{position:absolute;top:-4px;width:2px;height:14px;background:var(--muted)}
+.item{padding:12px 0;border-top:1px solid var(--line)}.item:first-of-type{border-top:0;padding-top:0}
+.warn{border-color:var(--over);color:var(--over);font-size:13px}
+table{width:100%;border-collapse:collapse}td{padding:7px 0;border-top:1px solid var(--line)}tr:first-child td{border-top:0}
+td.r{text-align:right}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .h{font-size:11px;color:var(--muted)}
+.cal button{border:1px solid transparent;background:none;color:var(--fg);border-radius:8px;padding:6px 0;font-size:13px}
+.cal button.hol{background:var(--fg);color:var(--bg)}
+.cal button.ovr{border-color:var(--muted)}
+.cal button.today{text-decoration:underline;text-underline-offset:3px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:9}
+nav button{flex:1;border:0;background:none;color:var(--muted);padding:12px 0 10px;font-size:12px}
+nav button.on{color:var(--fg);font-weight:600}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input.amt{font-size:32px;font-weight:600;text-align:right;padding:12px}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:99px;padding:7px 12px;font-size:13px}
+.chips button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--fg);color:var(--bg);padding:14px;font-size:16px;font-weight:600;margin-top:16px}
+.btn.sub{background:none;color:var(--fg);border:1px solid var(--line);font-weight:500;font-size:14px;padding:11px;margin-top:8px}
+.x{border:0;background:none;color:var(--muted);font-size:18px;padding:0 4px}
+.tx{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.tx .m{flex:1;min-width:0}.tx .m div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx select{width:auto;padding:4px 6px;font-size:12px;border-radius:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cat{border-top:1px solid var(--line);padding:12px 0}.cat:first-of-type{border-top:0}
+.modal{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 16px 40px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:13px;z-index:30}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">家計ペース</h1>
+  <div class="mnav"><button id="prev" aria-label="前月">‹</button><span id="ym" class="num"></span><button id="next" aria-label="翌月">›</button></div>
+</header>
+<main id="view"></main>
+<nav>
+  <button data-v="home" class="on">ホーム</button>
+  <button data-v="add">入力</button>
+  <button data-v="list">明細</button>
+  <button data-v="settings">設定</button>
+</nav>
+<input type="file" id="csvFile" accept=".csv,text/csv" class="hidden">
+<input type="file" id="jsonFile" accept=".json,application/json" class="hidden">
+<div id="modal" class="modal hidden"></div>
+
+<script>
+'use strict';
+/* ========== 状態 ========== */
+const KEY = 'kakeibo.v1';
+const DEF_CATS = [
+  ['家賃'],['奨学金'],['iDeCo'],['通信費（ケータイ）'],['NewsPicks'],['生命保険'],['Claude'],['ChatGPT'],
+  ['光熱費'],['水道費',2],['Yahoo'],['コンタクト'],['散髪代'],['ジム'],['まぐまぐ']
+].map(([name,cycle]) => ({name, type:'fixed', amount:0, cycle:cycle||1}))
+ .concat([
+  {name:'食費平日・雑費', type:'daily', dayType:'weekday', unit:1200},
+  {name:'週末食費', type:'daily', dayType:'holiday', unit:15000}
+ ]);
+const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36);
+function init(){
+  return {version:1, settings:{target:480000}, categories:DEF_CATS.map((c,i)=>({id:uid(),archived:false,order:i,...c})),
+          months:{}, dayOverrides:{}, tx:[], rules:{}};
+}
+function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.version) return s; }catch(e){} return init(); }
+let S = load();
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+/* ========== 日付・祝日 ========== */
+const pad = n => String(n).padStart(2,'0');
+const ds = (y,m,d) => `${y}-${pad(m)}-${pad(d)}`;
+const todayStr = () => { const t=new Date(); return ds(t.getFullYear(), t.getMonth()+1, t.getDate()); };
+const ymOf = s => s.slice(0,7);
+const shiftYM = (ym,k) => { let [y,m]=ym.split('-').map(Number); m+=k; while(m<1){m+=12;y--} while(m>12){m-=12;y++} return `${y}-${pad(m)}`; };
+const hcache = {};
+function jpHolidays(y){
+  if(hcache[y]) return hcache[y];
+  const h = {}, add=(m,d,n)=>{h[ds(y,m,d)]=n};
+  const nthMon=(m,n)=>{const f=new Date(y,m-1,1).getDay(); return 1+((8-f)%7)+(n-1)*7};
+  add(1,1,'元日'); add(1,nthMon(1,2),'成人の日'); add(2,11,'建国記念の日'); if(y>=2020) add(2,23,'天皇誕生日');
+  add(3,Math.floor(20.8431+0.242194*(y-1980)-Math.floor((y-1980)/4)),'春分の日');
+  add(4,29,'昭和の日'); add(5,3,'憲法記念日'); add(5,4,'みどりの日'); add(5,5,'こどもの日');
+  add(7,nthMon(7,3),'海の日'); if(y>=2016) add(8,11,'山の日'); add(9,nthMon(9,3),'敬老の日');
+  add(9,Math.floor(23.2488+0.242194*(y-1980)-Math.floor((y-1980)/4)),'秋分の日');
+  add(10,nthMon(10,2),'スポーツの日'); add(11,3,'文化の日'); add(11,23,'勤労感謝の日');
+  // 国民の休日（祝日に挟まれた平日）
+  for(const k of Object.keys(h)){
+    const d=new Date(k); d.setDate(d.getDate()+2);
+    const k2=ds(d.getFullYear(),d.getMonth()+1,d.getDate());
+    const mid=new Date(k); mid.setDate(mid.getDate()+1);
+    const km=ds(mid.getFullYear(),mid.getMonth()+1,mid.getDate());
+    if(h[k2] && !h[km] && mid.getDay()!==0) h[km]='国民の休日';
+  }
+  // 振替休日
+  for(const k of Object.keys(h).sort()){
+    const d=new Date(k); if(d.getDay()!==0) continue;
+    do{ d.setDate(d.getDate()+1); }while(h[ds(d.getFullYear(),d.getMonth()+1,d.getDate())]);
+    h[ds(d.getFullYear(),d.getMonth()+1,d.getDate())]='振替休日';
+  }
+  return hcache[y]=h;
+}
+function baseType(s){ const d=new Date(s+'T00:00:00'), w=d.getDay(); return (w===0||w===6||jpHolidays(d.getFullYear())[s]) ? 'holiday' : 'weekday'; }
+const dayType = s => S.dayOverrides[s] || baseType(s);
+
+/* ========== 月次スナップショット ========== */
+const snap = c => c.type==='fixed' ? {type:'fixed',amount:+c.amount||0,cycle:+c.cycle||1}
+                : c.type==='daily' ? {type:'daily',dayType:c.dayType,unit:+c.unit||0}
+                : {type:'cap',amount:+c.amount||0};
+function monthCfg(ym){
+  if(!S.months[ym]){
+    S.months[ym]={target:S.settings.target,cats:{}};
+    for(const c of S.categories) if(!c.archived) S.months[ym].cats[c.id]=snap(c);
+    save();
+  }
+  return S.months[ym];
+}
+// 設定変更は当月以降のスナップショットに反映（過去月は保持）
+function propagate(){
+  const cur=ymOf(todayStr());
+  for(const ym of Object.keys(S.months)) if(ym>=cur){
+    const m=S.months[ym]; m.target=S.settings.target; m.cats={};
+    for(const c of S.categories) if(!c.archived) m.cats[c.id]=snap(c);
+  }
+  save();
+}
+
+/* ========== 計算 ========== */
+function calc(ym){
+  const cfg=monthCfg(ym), [y,m]=ym.split('-').map(Number), nd=new Date(y,m,0).getDate();
+  const t=todayStr(), cur=ymOf(t), td=+t.slice(8);
+  const el = ym<cur ? nd : ym>cur ? 0 : td;            // 経過日数（今日を含む）
+  const cnt={weekday:0,holiday:0}, cEl={weekday:0,holiday:0}, cRem={weekday:0,holiday:0};
+  for(let d=1; d<=nd; d++){
+    const ty=dayType(ds(y,m,d)); cnt[ty]++;
+    if(d<=el) cEl[ty]++;
+    if(ym>cur || (ym===cur && d>=td)) cRem[ty]++;
+  }
+  const act={}; for(const x of S.tx) if(ymOf(x.date)===ym) act[x.catId]=(act[x.catId]||0)+x.amount;
+  const ids=new Set([...Object.keys(cfg.cats), ...Object.keys(act)]);
+  const rows=[];
+  for(const id of ids){
+    const c=S.categories.find(c=>c.id===id); if(!c) continue;
+    const sc=cfg.cats[id] || {type:c.type==='fixed'?'fixed':'cap',amount:0,cycle:1,dayType:c.dayType,unit:0};
+    const a=act[id]||0; let budget, allow, perDay=null;
+    if(sc.type==='fixed'){ budget=Math.round(sc.amount/(sc.cycle||1)); allow=budget; }
+    else if(sc.type==='daily'){
+      budget=sc.unit*cnt[sc.dayType]; allow=sc.unit*cEl[sc.dayType];
+      if(cRem[sc.dayType]>0) perDay=(budget-a)/cRem[sc.dayType];
+    } else { budget=sc.amount; allow=sc.amount*el/nd; const r=nd-el+(ym===cur?1:0); if(r>0 && ym>=cur) perDay=(budget-a)/r; }
+    rows.push({c, sc, type:sc.type, budget, allow, actual:a, perDay, order:c.order});
+  }
+  rows.sort((p,q)=>p.order-q.order);
+  const fx=rows.filter(r=>r.type==='fixed'), vr=rows.filter(r=>r.type!=='fixed');
+  const sum=(a,k)=>a.reduce((s,r)=>s+r[k],0);
+  const fixedBudget=sum(fx,'budget'), varBudget=sum(vr,'budget'), varAllow=sum(vr,'allow'), varActual=sum(vr,'actual');
+  const landing = fx.reduce((s,r)=>s+Math.max(r.actual,r.budget),0) + vr.reduce((s,r)=>s+r.actual+Math.max(0,r.budget-r.allow),0);
+  return {ym,y,m,nd,el,cnt,cfg,fx,vr,fixedBudget,varBudget,varAllow,varActual,
+          varFrame:cfg.target-fixedBudget, totalActual:sum(rows,'actual'), landing, isCur:ym===cur};
+}
+function status(actual,allow){
+  if(allow<=0) return actual>0 ? {t:'前倒し',c:''} : {t:'—',c:'ok'};
+  const p=actual/allow;
+  return p<=1 ? {t:'順調',c:'ok'} : p<=1.1 ? {t:'注意',c:''} : {t:'使いすぎ',c:'over'};
+}
+
+/* ========== 表示ユーティリティ ========== */
+const yen = n => (n<0?'−':'')+'¥'+Math.round(Math.abs(n)).toLocaleString('ja-JP');
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (a,b) => b>0 ? Math.min(100,a/b*100) : (a>0?100:0);
+function bar(actual,budget,allow){
+  const over = actual>budget;
+  const mk = allow!=null && budget>0 ? `<b style="left:${Math.min(100,allow/budget*100)}%"></b>` : '';
+  return `<div class="bar"><i class="${over?'over':''}" style="width:${pct(actual,budget)}%"></i>${mk}</div>`;
+}
+function toast(msg){ document.querySelectorAll('.toast').forEach(x=>x.remove()); const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),1600); }
+const activeCats = () => S.categories.filter(c=>!c.archived).sort((a,b)=>a.order-b.order);
+const catName = id => (S.categories.find(c=>c.id===id)||{}).name || '未分類';
+
+/* ========== 画面 ========== */
+let view='home', curYM=ymOf(todayStr()), addCat=null;
+const V=document.getElementById('view');
+
+function render(){
+  document.getElementById('ym').textContent = curYM.replace('-','年')+'月';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  ({home,add,list,settings})[view]();
+  window.scrollTo(0,0);
+}
+
+function home(){
+  const r=calc(curYM), st=status(r.varActual,r.varAllow);
+  const pace = r.varAllow>0 ? Math.round(r.varActual/r.varAllow*100)+'%' : '—';
+  let h=`<div class="card"><h2>変動費ペース</h2>
+    <div class="row"><div class="big">${pace}<span class="tag ${st.c}">${st.t}</span></div></div>
+    ${bar(r.varActual,r.varBudget,r.varAllow)}
+    <div class="row small"><span class="muted">実績 / 今日までの許容額</span><span class="num">${yen(r.varActual)} / ${yen(r.varAllow)}</span></div>
+    <div class="row small"><span class="muted">変動費予算（月）</span><span class="num">${yen(r.varBudget)}</span></div></div>`;
+
+  h+=`<div class="card"><h2>総額</h2>
+    <table class="num">
+    <tr><td class="muted">目標</td><td class="r">${yen(r.cfg.target)}</td></tr>
+    <tr><td class="muted">着地見込み</td><td class="r"><b style="${r.landing>r.cfg.target?'color:var(--over)':''}">${yen(r.landing)}</b></td></tr>
+    <tr><td class="muted">実績（今月）</td><td class="r">${yen(r.totalActual)}</td></tr>
+    <tr><td class="muted">固定費（月割り）</td><td class="r">${yen(r.fixedBudget)}</td></tr>
+    <tr><td class="muted">変動費枠 ＝ 目標 − 固定費</td><td class="r">${yen(r.varFrame)}</td></tr>
+    </table>
+    ${r.varBudget>r.varFrame?`<div class="card warn" style="margin:10px 0 0;padding:10px 12px">変動費予算が枠を ${yen(r.varBudget-r.varFrame)} 超過している。休日数か単価を見直す。</div>`:''}
+    ${r.fixedBudget===0?`<div class="small muted" style="margin-top:8px">固定費の金額が未設定。設定タブで入力する。</div>`:''}
+  </div>`;
+
+  h+=`<div class="card"><h2>変動費</h2>`;
+  for(const x of r.vr){
+    const s=status(x.actual,x.allow);
+    const unitInfo = x.type==='daily' ? `${x.sc.dayType==='holiday'?'休日':'平日'} ${yen(x.sc.unit)}/日 × ${r.cnt[x.sc.dayType]}日` : '月額上限';
+    h+=`<div class="item"><div class="row"><span>${esc(x.c.name)}<span class="tag ${s.c}">${s.t}</span></span><span class="num">${yen(x.actual)} <span class="muted small">/ ${yen(x.budget)}</span></span></div>
+      ${bar(x.actual,x.budget,x.allow)}
+      <div class="row small muted"><span>${unitInfo}</span><span class="num">${x.perDay!=null?`残り1日あたり ${yen(x.perDay)}`:''}</span></div></div>`;
+  }
+  h+=`</div>`;
+
+  h+=`<div class="card"><h2>暦（タップで休日/平日を切替）</h2>
+    <div class="row small muted" style="margin-bottom:8px"><span>平日 ${r.cnt.weekday}日 ・ 休日 ${r.cnt.holiday}日</span><span>■ 休日 □ 手動変更</span></div>
+    <div class="cal">${['日','月','火','水','木','金','土'].map(w=>`<div class="h">${w}</div>`).join('')}`;
+  const first=new Date(r.y,r.m-1,1).getDay(); h+='<div></div>'.repeat(first);
+  const t=todayStr();
+  for(let d=1; d<=r.nd; d++){
+    const s=ds(r.y,r.m,d), hol=dayType(s)==='holiday', ov=!!S.dayOverrides[s];
+    const name=jpHolidays(r.y)[s];
+    h+=`<button data-day="${s}" class="${hol?'hol':''} ${ov?'ovr':''} ${s===t?'today':''}" title="${esc(name||'')}">${d}</button>`;
+  }
+  h+=`</div></div>`;
+
+  h+=`<div class="card"><h2>固定費</h2><table class="num">`;
+  for(const x of r.fx){
+    const paid = x.actual>0;
+    h+=`<tr><td>${esc(x.c.name)}${x.sc.cycle>1?`<span class="muted small"> （${x.sc.cycle}か月ごと）</span>`:''}</td>
+      <td class="r small muted">${paid?'済 '+yen(x.actual):'未'}</td><td class="r" style="width:96px">${yen(x.budget)}</td></tr>`;
+  }
+  h+=`</table></div>`;
+  V.innerHTML=h;
+  V.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{
+    const s=b.dataset.day, base=baseType(s);
+    if(S.dayOverrides[s]) delete S.dayOverrides[s]; else S.dayOverrides[s]= base==='holiday'?'weekday':'holiday';
+    save(); home();
+  });
+}
+
+function defaultCatFor(date){
+  const ty=dayType(date);
+  const d=activeCats().find(c=>c.type==='daily' && c.dayType===ty);
+  return d ? d.id : (activeCats()[0]||{}).id;
+}
+function add(){
+  const t=todayStr(), date = ymOf(t)===curYM ? t : curYM+'-01';
+  if(!addCat || !S.categories.find(c=>c.id===addCat && !c.archived)) addCat=defaultCatFor(date);
+  const cats=activeCats(), vr=cats.filter(c=>c.type!=='fixed'), fx=cats.filter(c=>c.type==='fixed');
+  const chip=c=>`<button data-cat="${c.id}" class="${c.id===addCat?'on':''}">${esc(c.name)}</button>`;
+  V.innerHTML=`<div class="card">
+    <input id="amt" class="amt num" inputmode="numeric" placeholder="¥0" autocomplete="off">
+    <label>変動費</label><div class="chips">${vr.map(chip).join('')}</div>
+    <label>固定費</label><div class="chips">${fx.map(chip).join('')}</div>
+    <div class="grid2"><div><label>日付</label><input id="date" type="date" value="${date}"></div>
+    <div><label>メモ</label><input id="memo" placeholder="任意"></div></div>
+    <button class="btn" id="saveTx">記録する</button></div>
+    <div class="card"><h2>最近の記録</h2><div id="recent"></div></div>`;
+  const recent=()=>{ document.getElementById('recent').innerHTML = [...S.tx].sort((a,b)=>b.created-a.created).slice(0,5)
+      .map(x=>`<div class="tx"><div class="m"><div>${esc(catName(x.catId))}</div><div class="small muted">${x.date} ${esc(x.memo||x.store||'')}</div></div><div class="num">${yen(x.amount)}</div></div>`).join('') || '<div class="small muted">まだない</div>'; };
+  recent();
+  V.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{ addCat=b.dataset.cat; V.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('on',x===b)); });
+  const amt=document.getElementById('amt');
+  amt.oninput=()=>{ const n=amt.value.replace(/[^\d]/g,''); amt.value = n ? Number(n).toLocaleString('ja-JP') : ''; };
+  document.getElementById('date').onchange=e=>{ // 日付の平日/休日に合わせて食費項目を自動切替
+    const c=S.categories.find(c=>c.id===addCat);
+    if(c && c.type==='daily'){ addCat=defaultCatFor(e.target.value); V.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('on',x.dataset.cat===addCat)); }
+  };
+  document.getElementById('saveTx').onclick=()=>{
+    const n=+amt.value.replace(/[^\d]/g,''); const date=document.getElementById('date').value;
+    if(!n){ toast('金額を入力する'); return; } if(!date){ toast('日付を入力する'); return; }
+    S.tx.push({id:uid(),date,catId:addCat,amount:n,memo:document.getElementById('memo').value.trim(),source:'manual',created:Date.now()});
+    save(); amt.value=''; document.getElementById('memo').value=''; recent(); toast(`${catName(addCat)} ${yen(n)} を記録`);
+  };
+}
+
+function catSelect(sel, extra=''){
+  return `<select ${extra}>${sel?'':'<option value="">未分類</option>'}${activeCats().map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`;
+}
+function list(){
+  const txs=S.tx.filter(x=>ymOf(x.date)===curYM).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);
+  const total=txs.reduce((s,x)=>s+x.amount,0);
+  let h=`<div class="card"><button class="btn" style="margin-top:0" id="csvBtn">CSVを取り込む（Vpass / PayPayカード）</button>
+    <div class="small muted" style="margin-top:8px">利用日で計上する。同じ日付・金額・店名の明細は重複として除外する。</div></div>
+    <div class="card"><div class="row"><h2>${curYM.replace('-','年')}月の明細（${txs.length}件）</h2><span class="num">${yen(total)}</span></div>`;
+  for(const x of txs){
+    h+=`<div class="tx" data-id="${x.id}"><div class="m"><div>${esc(x.store||x.memo||'—')}</div>
+      <div class="small muted">${x.date.slice(5).replace('-','/')} ${x.source==='csv'?'・CSV':''}</div></div>
+      ${catSelect(x.catId,'data-chg')}
+      <div class="num" style="min-width:76px;text-align:right">${yen(x.amount)}</div><button class="x" data-del>×</button></div>`;
+  }
+  if(!txs.length) h+='<div class="small muted">明細はまだない</div>';
+  V.innerHTML=h+'</div>';
+  document.getElementById('csvBtn').onclick=()=>document.getElementById('csvFile').click();
+  V.querySelectorAll('[data-chg]').forEach(s=>s.onchange=()=>{
+    const x=S.tx.find(t=>t.id===s.closest('.tx').dataset.id); x.catId=s.value;
+    if(x.store) S.rules[normStore(x.store)]=s.value; save(); toast('項目を変更');
+  });
+  V.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    if(!confirm('この明細を削除する？')) return;
+    S.tx=S.tx.filter(t=>t.id!==b.closest('.tx').dataset.id); save(); list();
+  });
+}
+
+function settings(){
+  const cats=[...S.categories].sort((a,b)=>a.order-b.order);
+  const typeSel=c=>`<select data-f="type">${[['fixed','固定費'],['daily','日額（平日/休日）'],['cap','変動費（月額上限）']].map(([v,l])=>`<option value="${v}" ${c.type===v?'selected':''}>${l}</option>`).join('')}</select>`;
+  const fields=c=> c.type==='fixed'
+      ? `<div class="grid2"><div><label>金額（1回あたり）</label><input data-f="amount" inputmode="numeric" value="${c.amount||0}"></div>
+         <div><label>周期</label><select data-f="cycle">${[1,2,3,6,12].map(n=>`<option value="${n}" ${+c.cycle===n?'selected':''}>${n===1?'毎月':n+'か月ごと（月割り）'}</option>`).join('')}</select></div></div>`
+    : c.type==='daily'
+      ? `<div class="grid2"><div><label>日額単価</label><input data-f="unit" inputmode="numeric" value="${c.unit||0}"></div>
+         <div><label>対象日</label><select data-f="dayType"><option value="weekday" ${c.dayType==='weekday'?'selected':''}>平日</option><option value="holiday" ${c.dayType==='holiday'?'selected':''}>休日</option></select></div></div>`
+      : `<label>月額上限</label><input data-f="amount" inputmode="numeric" value="${c.amount||0}">`;
+  let h=`<div class="card"><h2>月の総額目標</h2><input id="target" inputmode="numeric" class="num" value="${S.settings.target}">
+    <div class="small muted" style="margin-top:6px">設定の変更は今月以降に反映し、過去月の予算は保持する。</div></div>
+    <div class="card"><h2>支出項目</h2>`;
+  for(const c of cats){
+    h+=`<div class="cat" data-id="${c.id}" style="${c.archived?'opacity:.45':''}">
+      <div class="row"><input data-f="name" value="${esc(c.name)}" style="flex:1">
+        <button class="x" data-up title="上へ">↑</button>
+        <button class="btn sub" style="width:auto;margin:0;padding:8px 10px" data-arc>${c.archived?'復元':'アーカイブ'}</button></div>
+      ${c.archived?'':`<label>種類</label>${typeSel(c)}${fields(c)}`}</div>`;
+  }
+  h+=`<button class="btn sub" id="addCat">＋ 項目を追加</button></div>
+    <div class="card"><h2>バックアップ</h2><div class="small muted">データはこの端末内にのみ保存される。月1回の書き出しを推奨する。</div>
+    <button class="btn sub" id="exp">JSONを書き出す</button><button class="btn sub" id="imp">JSONから復元する</button>
+    <button class="btn sub" id="clrRules">CSV自動分類ルールを消去（${Object.keys(S.rules).length}件）</button></div>`;
+  V.innerHTML=h;
+  const tg=document.getElementById('target');
+  tg.onchange=()=>{ S.settings.target=+tg.value.replace(/[^\d]/g,'')||0; propagate(); toast('総額目標を更新'); };
+  V.querySelectorAll('.cat').forEach(el=>{
+    const c=S.categories.find(x=>x.id===el.dataset.id);
+    el.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=()=>{
+      const f=inp.dataset.f; let v=inp.value;
+      if(['amount','unit','cycle'].includes(f)) v=+String(v).replace(/[^\d]/g,'')||0;
+      if(f==='type'){ if(v==='daily'&&!c.dayType) c.dayType='weekday'; if(!c.cycle) c.cycle=1; }
+      c[f]=v; propagate();
+      if(f==='type') settings(); else toast('保存');
+    });
+    el.querySelector('[data-arc]').onclick=()=>{ c.archived=!c.archived; propagate(); settings(); };
+    el.querySelector('[data-up]').onclick=()=>{
+      const arr=[...S.categories].sort((a,b)=>a.order-b.order), i=arr.indexOf(c);
+      if(i>0){ [arr[i-1].order,arr[i].order]=[arr[i].order,arr[i-1].order]; save(); settings(); }
+    };
+  });
+  document.getElementById('addCat').onclick=()=>{
+    S.categories.push({id:uid(),name:'新しい項目',type:'cap',amount:0,cycle:1,archived:false,order:Math.max(0,...S.categories.map(c=>c.order))+1});
+    propagate(); settings(); window.scrollTo(0,document.body.scrollHeight);
+  };
+  document.getElementById('exp').onclick=exportJSON;
+  document.getElementById('imp').onclick=()=>document.getElementById('jsonFile').click();
+  document.getElementById('clrRules').onclick=()=>{ if(confirm('自動分類ルールを消去する？')){ S.rules={}; save(); settings(); } };
+}
+
+/* ========== バックアップ ========== */
+async function exportJSON(){
+  const name=`kakeibo-backup-${todayStr().replace(/-/g,'')}.json`;
+  const file=new File([JSON.stringify(S)],name,{type:'application/json'});
+  if(navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file]}); return; }catch(e){ if(e.name==='AbortError') return; } }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+document.getElementById('jsonFile').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ const s=JSON.parse(await f.text()); if(!s.version||!Array.isArray(s.tx)) throw 0;
+    if(!confirm(`明細${s.tx.length}件のデータで上書きする？`)) return; S=s; save(); toast('復元した'); render();
+  }catch(_){ alert('バックアップファイルとして読み込めない'); }
+};
+
+/* ========== CSV取込 ========== */
+const normStore = s => String(s).normalize('NFKC').replace(/\s+/g,'').toUpperCase();
+function parseCSV(text){
+  const rows=[]; let row=[], f='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++} else q=false; } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(f); f=''; }
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; row.push(f); rows.push(row); row=[]; f=''; }
+    else f+=c;
+  }
+  if(f!==''||row.length){ row.push(f); rows.push(row); }
+  return rows.map(r=>r.map(x=>x.trim()));
+}
+function decode(buf){
+  try{ return new TextDecoder('utf-8',{fatal:true}).decode(buf).replace(/^﻿/,''); }
+  catch(e){ return new TextDecoder('shift_jis').decode(buf); }
+}
+const DATE_RE=/^(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/;
+const toDate = s => { const m=String(s).normalize('NFKC').match(DATE_RE); return m ? ds(+m[1],+m[2],+m[3]) : null; };
+const toAmt = s => { const t=String(s).normalize('NFKC').replace(/[¥,円\s]/g,''); return /^-?\d+$/.test(t) ? +t : null; };
+function extract(rows){
+  // ヘッダー行があれば列名で対応付け、無ければ内容から推定する
+  const KD=['ご利用日','利用日','取引日','日付'], KS=['ご利用店名','利用店名','取引先','店名','加盟店'], KA=['ご利用金額','利用金額','出金金額','金額'];
+  const find=(hdr,keys)=>{ for(const k of keys){ const i=hdr.findIndex(h=>h.normalize('NFKC').replace(/\s/g,'').startsWith(k)); if(i>=0) return i; } return -1; };
+  let map=null;
+  for(let i=0;i<Math.min(rows.length,15);i++){
+    const d=find(rows[i],KD), s=find(rows[i],KS), a=find(rows[i],KA);
+    if(d>=0&&s>=0&&a>=0){ map={d,s,a,start:i+1}; break; }
+  }
+  const out=[];
+  rows.forEach((r,ri)=>{
+    let date,store,amount;
+    if(map){ if(ri<map.start) return; date=toDate(r[map.d]); store=r[map.s]; amount=toAmt(r[map.a]); }
+    else{
+      const di=r.findIndex(x=>toDate(x)); if(di<0) return; date=toDate(r[di]);
+      let si=-1; for(let j=di+1;j<r.length;j++) if(r[j] && toAmt(r[j])===null && !toDate(r[j])){ si=j; break; }
+      if(si<0) return; store=r[si];
+      for(let j=si+1;j<r.length;j++){ const a=toAmt(r[j]); if(a!==null&&a!==0){ amount=a; break; } }
+    }
+    if(date && store && amount) out.push({date,store,amount});
+  });
+  return out;
+}
+function suggest(store,date){
+  const k=normStore(store); let id=S.rules[k];
+  if(!id) for(const [rk,v] of Object.entries(S.rules)) if(rk.length>=3 && k.includes(rk)){ id=v; break; }
+  const c=S.categories.find(c=>c.id===id && !c.archived); if(!c) return '';
+  if(c.type==='daily'){ // 食費系は日付の平日/休日に合わせて振り分け
+    const alt=activeCats().find(x=>x.type==='daily' && x.dayType===dayType(date)); if(alt) return alt.id;
+  }
+  return c.id;
+}
+document.getElementById('csvFile').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const items=extract(parseCSV(decode(await f.arrayBuffer())));
+  if(!items.length){ alert('明細を読み取れなかった。CSVの形式を確認する。'); return; }
+  const keys=new Set(S.tx.map(x=>`${x.date}|${x.amount}|${normStore(x.store||'')}`));
+  items.forEach(it=>{ it.dup=keys.has(`${it.date}|${it.amount}|${normStore(it.store)}`); it.cat=suggest(it.store,it.date); it.on=!it.dup; });
+  const M=document.getElementById('modal');
+  const draw=()=>{
+    const n=items.filter(i=>i.on).length;
+    M.innerHTML=`<div class="row" style="margin-bottom:10px"><b>${esc(f.name)}</b><button class="x" id="mClose">×</button></div>
+      <div class="small muted" style="margin-bottom:10px">${items.length}件を検出（重複 ${items.filter(i=>i.dup).length}件は除外済み）。項目を選んで取り込む。</div>
+      <div class="card">${items.map((it,i)=>`<div class="tx" data-i="${i}" style="${it.dup?'opacity:.45':''}">
+        <input type="checkbox" ${it.on?'checked':''} style="width:auto" data-on>
+        <div class="m"><div>${esc(it.store)}</div><div class="small muted">${it.date.slice(5).replace('-','/')}${it.dup?' ・重複':''}${dayType(it.date)==='holiday'?' ・休日':''}</div></div>
+        ${catSelect(it.cat,'data-c')}<div class="num" style="min-width:70px;text-align:right">${yen(it.amount)}</div></div>`).join('')}</div>
+      <button class="btn" id="mGo">${n}件を取り込む</button>`;
+    M.querySelector('#mClose').onclick=()=>M.classList.add('hidden');
+    M.querySelectorAll('[data-on]').forEach(c=>c.onchange=()=>{ items[c.closest('.tx').dataset.i].on=c.checked; draw(); });
+    M.querySelectorAll('[data-c]').forEach(s=>s.onchange=()=>{ items[s.closest('.tx').dataset.i].cat=s.value; });
+    M.querySelector('#mGo').onclick=()=>{
+      const sel=items.filter(i=>i.on);
+      if(sel.some(i=>!i.cat)){ alert('未分類の明細がある。項目を選ぶか、チェックを外す。'); return; }
+      const now=Date.now();
+      sel.forEach((it,k)=>{ S.tx.push({id:uid(),date:it.date,catId:it.cat,amount:it.amount,store:it.store,source:'csv',created:now+k}); S.rules[normStore(it.store)]=it.cat; });
+      save(); M.classList.add('hidden'); toast(`${sel.length}件を取り込んだ`); render();
+    };
+  };
+  draw(); M.classList.remove('hidden'); M.scrollTo(0,0);
+};
+
+/* ========== 起動 ========== */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ view=b.dataset.v; render(); });
+document.getElementById('prev').onclick=()=>{ curYM=shiftYM(curYM,-1); render(); };
+document.getElementById('next').onclick=()=>{ curYM=shiftYM(curYM,1); render(); };
+render();
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
