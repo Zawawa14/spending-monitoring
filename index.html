@@ -85,9 +85,10 @@ label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}
 /* ========== 状態 ========== */
 const KEY = 'kakeibo.v1';
 const DEF_CATS = [
-  ['家賃'],['奨学金'],['iDeCo'],['通信費（ケータイ）'],['NewsPicks'],['生命保険'],['Claude'],['ChatGPT'],
-  ['光熱費'],['水道費',2],['Yahoo'],['コンタクト'],['散髪代'],['ジム'],['まぐまぐ']
-].map(([name,cycle]) => ({name, type:'fixed', amount:0, cycle:cycle||1}))
+  ['家賃'],['奨学金'],['iDeCo'],['通信費（ケータイ）'],['NewsPicks'],['生命保険'],
+  ['Claude'],['ChatGPT'],['光熱費'],['水道費',0,2],['Yahoo'],['コンタクト'],
+  ['散髪代'],['ジム'],['まぐまぐ']
+].map(([name,amount,cycle]) => ({name, type:'fixed', amount:0, cycle:cycle||1}))
  .concat([
   {name:'食費平日・雑費', type:'daily', dayType:'weekday', unit:1200},
   {name:'週末食費', type:'daily', dayType:'holiday', unit:15000}
@@ -265,11 +266,11 @@ function home(){
   }
   h+=`</div></div>`;
 
-  h+=`<div class="card"><h2>固定費</h2><table class="num">`;
+  h+=`<div class="card"><h2>固定費</h2><table class="num"><tr><td class="small muted">項目</td><td class="r small muted">実績</td><td class="r small muted" style="width:96px">予算</td></tr>`;
   for(const x of r.fx){
     const paid = x.actual>0;
     h+=`<tr><td>${esc(x.c.name)}${x.sc.cycle>1?`<span class="muted small"> （${x.sc.cycle}か月ごと）</span>`:''}</td>
-      <td class="r small muted">${paid?'済 '+yen(x.actual):'未'}</td><td class="r" style="width:96px">${yen(x.budget)}</td></tr>`;
+      <td class="r small ${x.actual>x.budget?'':'muted'}" style="${x.actual>x.budget?'color:var(--over)':''}">${paid?yen(x.actual):'未払い'}</td><td class="r" style="width:96px">${yen(x.budget)}</td></tr>`;
   }
   h+=`</table></div>`;
   V.innerHTML=h;
